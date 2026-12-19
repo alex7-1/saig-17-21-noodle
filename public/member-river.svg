@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 148" fill="none">
+ <defs>
+  <linearGradient id="t" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffe2a1"/><stop offset="1" stop-color="#ef9966"/></linearGradient>
+  <g id="bay" stroke="#a9ccb2" stroke-width="1.25" stroke-linejoin="round"><path d="M0 0H44V-10H0ZM0 0l11-10L22 0l11-10L44 0"/></g>
+  <g id="pier"><path d="M-5 0h10v3H3l2 18H-5l2-18h-2Z" fill="#6ba68c"/><path d="M-4 0h8M1 3l2 15" stroke="#c9dbb9"/></g>
+  <g id="roof"><path d="M-15 0q8 1 15-6Q8 1 15 0l-4 3h-22Z" fill="#ffdb92"/><path d="M-9 4H9M-7 5v4M-2 5v4M3 5v4M8 5v4" stroke="#ecad74" stroke-width="1.6"/></g>
+ </defs>
+ <circle cx="266" cy="68" r="42" fill="url(#t)"/>
+ <path d="M176 64h52m-30-4h39m69-10h39m-47 4h27M207 39h20m-23-4h14" stroke="#f8d896" opacity=".8" stroke-linecap="round"/>
+ <path d="M0 129q64-23 95-26t70-3c22-5 22-13 49-13s53-9 76-5c31-26 50-17 70-32v96H0Z" fill="#36765f"/>
+ <path d="M151 115q62-20 87-16l32-9q45-4 90-18v76H151Z" fill="#255d50"/>
+ <g transform="translate(287 37)"><path d="M0-12V5" stroke="#ffdfaa" stroke-width="1.6"/>
+  <use href="#roof" transform="scale(.82)"/><use href="#roof" transform="translate(0 10) scale(1.02)"/><use href="#roof" transform="translate(0 21) scale(1.27)"/><use href="#roof" transform="translate(0 35) scale(1.55)"/>
+  <path d="M-21 53h42l4 4h-50Z" fill="#f3c080"/></g>
+ <path d="M200 37q5-2 8 2 3-6 10-6m-36 17q4-1 7 2 2-4 7-5m130-22q5-1 8 3 2-5 9-5" stroke="#dbd6a5" stroke-width="1.5" stroke-linecap="round"/>
+ <path d="M0 115q124 1 173-4t187 1v36H0Z" fill="#377b68"/>
+ <g transform="translate(54 106) rotate(-2.2)">
+  <path d="M0 2H321" stroke="#fcdb9a" stroke-width="3"/>
+  <use href="#bay"/><use href="#bay" x="44"/><use href="#bay" x="88"/><use href="#bay" x="132"/><use href="#bay" x="176"/><use href="#bay" x="220"/><use href="#bay" x="264"/>
+  <use href="#pier" x="44" y="3"/><use href="#pier" x="88" y="3"/><use href="#pier" x="132" y="3"/><use href="#pier" x="176" y="3"/><use href="#pier" x="220" y="3"/><use href="#pier" x="264" y="3"/>
+ </g>
+ <path d="M296 125h40l-7 5h-27Z" fill="#ffdca0"/><path d="M310 124v-5h12v5m-8-6v-8" stroke="#ffdc9a" stroke-width="1.5"/>
+ <path d="M197 128h70m-31 6h60m5 1h25m-178 3h46m-55-8h32m43 12h32m-145-12h14m-48 12h59m-111-6h54m254 5h20m-58-2h10" stroke="#d7ddac" stroke-width="1.3" opacity=".78" stroke-linecap="round"/>
+</svg>

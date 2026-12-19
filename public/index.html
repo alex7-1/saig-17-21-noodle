@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f5f7"><script src="./theme.js"></script><title>一碗江城 · 扫码点餐</title><link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./menu.css"><link rel="stylesheet" href="./member.css"><link rel="stylesheet" href="./shift.css"><link rel="stylesheet" href="./guest-look.css"><link rel="stylesheet" href="./dark.css"><link rel="stylesheet" href="./theme.css"></head>
+<body class="guest"><header class="shop-head"><div id="identity" class="brand"><img src="./mark.svg" alt="">一碗江城</div><div class="shop-actions"><button id="big" aria-pressed="false">大字</button><button id="receipts">我的订单</button></div></header>
+<link rel="stylesheet" href="./buddy.css">
+<main id="storefront"><div class="shopping"><section id="place-strip" aria-label="用餐方式"></section><section id="feature" class="feature" aria-label="门店招牌"></section><div class="shop-note" id="info">正在打开菜单…</div>
+<div class="ask-band" data-pair-slot><button data-action="ask" id="ask-start" class="ask-open"></button><button type="button" id="member-open">会员卡</button></div>
+<nav class="menu-nav" aria-label="分类"><div id="cats"></div><button class="icon-btn" id="search-btn" aria-label="搜索菜品"></button></nav>
+<div id="search-area" hidden><input type="search" aria-label="搜菜名或口味" placeholder="搜菜名或口味"></div>
+<div id="food"></div>
+<footer class="menu-footer"><span id="closing"></span><a href="./staff">员工入口</a></footer></div>
+<aside id="cart-side" class="cart-side"></aside></main>
+<div class="bar-wrap"><div class="cart-bar" id="cart-bar"></div></div><div id="toast" role="status"></div>
+<script type="module" src="./menu.js"></script><script defer src="./tuntun-reader.js"></script><script defer data-tuntun="noodle" src="./tuntun-noodle.js"></script></body></html>

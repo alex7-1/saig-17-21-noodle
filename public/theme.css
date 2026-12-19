@@ -1,0 +1,28 @@
+/* 明暗主题：切换按钮样式和暗色下的手工微调。暗色的大部分颜色由 tools/build-dark.mjs 生成在 dark.css。 */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+
+/* 切换按钮：顾客页沿用页头按钮的样子，后台用小号描边按钮 */
+.theme-toggle{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.theme-toggle .ic{width:17px;height:17px}
+#topline .theme-toggle{min-height:36px;padding:6px 10px}
+/* 亮色：原来几处灰字对比度 4.0～4.4，略加深到 4.5 以上（暗色另由 dark.css 管） */
+:root[data-theme="light"]{--muted:#5e6861}
+html[data-theme="light"] .staff{--ink-muted:#62675f}
+html[data-theme="light"] .page-name .serial{color:#87512f}
+html[data-theme="light"] .food-section h2 span,html[data-theme="light"] .meal-extras{color:#646464}
+html[data-theme="light"] .mr-stats span,html[data-theme="light"] .mr-summary span{color:#5f665f}
+
+/* 暗色：街坊复购折线图的线和图例在 members.js 里写死了颜色，这里调亮到暗底上看得清 */
+html[data-theme="dark"] .mr-plot line{stroke:#3a4540}
+html[data-theme="dark"] .mr-plot polyline[stroke="#1b7355"]{stroke:#4fb08b}
+html[data-theme="dark"] .mr-plot circle[fill="#1b7355"]{fill:#4fb08b}
+html[data-theme="dark"] .mr-plot polyline[stroke="#c0562c"]{stroke:#e8815a}
+html[data-theme="dark"] .mr-plot circle[fill="#c0562c"]{fill:#e8815a}
+html[data-theme="dark"] .mr-plot circle{stroke:#191d1a}
+html[data-theme="dark"] .mr-key span:before{background:#4fb08b}
+html[data-theme="dark"] .mr-key span+span:before{background:#e8815a}
+
+/* 顾客页手机宽度：页头多了一个按钮，店名别被挤成两行；切换按钮只留字（和“大字”一样） */
+@media(max-width:499px){.shop-head .brand{white-space:nowrap}.shop-actions .theme-toggle .ic{display:none}}
+@media(max-width:499px){.guest .shop-head .tea-name{font-size:clamp(23px,6.6vw,30px)}}

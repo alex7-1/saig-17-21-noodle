@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#124a3d">
+<meta name="referrer" content="no-referrer">
+<title>五人早会 · 一碗江城</title>
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./five.css">
+</head>
+<body>
+<main>
+<header><div class="brand"><img src="./mark.svg" height="35" alt="">一碗江城</div><div class="status">21 号 · 模拟早市</div></header>
+<section class="sky">
+ <div><p>武汉　·　05 桌</p><h1>突然来了十位</h1><p>老街坊带朋友来吃面。今天，你来当店主。</p></div>
+ <div class="tally"><span>在岗</span><strong>五人早会</strong><span>17 — 21</span></div>
+</section>
+<nav aria-label="早市进度"></nav>
+<div class="shift">
+ <div class="desk">
+  <article class="ticket" aria-label="模拟点单条"></article>
+  <section class="choice" aria-live="polite" aria-atomic="true"></section>
+ </div>
+ <section class="people">
+  <div class="intro"><h2>谁来接手</h2><button data-key="reset" type="button">从头再来</button></div>
+  <ol></ol>
+ </section>
+</div>
+<aside id="finish" hidden></aside>
+<footer>只用模拟数据，不下单、不扣料、不发消息。</footer>
+<noscript>请用可运行脚本的浏览器打开体验页。</noscript>
+</main>
+<script type="module" src="./five.js"></script>
+</body></html>

@@ -1,0 +1,220 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createApp} from '../server.js'
+import {secret,nowDay} from '../server/base.js'
+import {practice,insights,dayStart,DAY} from '../server/member-insights.js'
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {once} from 'node:events'
+const month=+nowDay().slice(5,7)
+async function bench(t){
+ const dir=mkdtempSync(join(tmpdir(),'mc21-')),ctx=createApp({dataDir:dir,demo:true})
+ const s=ctx.app.listen(0,'127.0.0.1');await once(s,'listening')
+ const url='http://127.0.0.1:'+s.address().port,cookies=new Map(),pw=secret()+'7a'
+ t.after(async()=>{s.closeAllConnections();await new Promise(r=>s.close(r));ctx.dispose();rmSync(dir,{recursive:true,force:true})})
+ async function call(who,path,body,status=200){
+  const headers={'content-type':'application/json'}
+  if(cookies.has(who))headers.cookie=cookies.get(who)
+  const r=await fetch(url+'/api/'+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined})
+  const result=await r.json()
+  if(status)assert.equal(r.status,status,path+' '+(result.error||''))
+  const c=r.headers.get('set-cookie')
+  if(c){cookies.set(who,c.split(';')[0]);assert.match(c,/httponly/i)}
+  return {...result,http:r.status}
+ }
+ const admin=(...args)=>call('owner',...args)
+ await admin('setup',{username:'owner',password:pw,claim:readFileSync(ctx.access.claimFile,'utf8')})
+ const joinCard=(who='a',birth=month)=>call(who,'member/join',{agree:true,month:birth})
+ const act=async(m,action,params={},status=200,who='a')=>call(who,'member',{member:m.member,action,proof:params.allow===true?(await call(who,'member')).proof:undefined,...params},status)
+ const card=(who='a')=>call(who,'member')
+ const bag=(m,offer='',id=1,qty=1)=>{const d=ctx.menu().find(x=>x.id===id)
+  return {key:secret(),kind:'dine',seat:'05',note:'',items:[{id,qty,price:d.price,version:d.version,opts:[]}],member:m?.member,offer,total:d.price*qty-(offer==='birthday'?500:offer==='points'?200:0)}
+ }
+ const step=async(o,action,params={},status=200)=>(await admin('orders/'+o.id,{action,revision:o.revision,total:o.total,...params},status)).order
+ const paid=async(m,offer='',id=1,qty=1,who='a')=>step((await call(who,'orders',bag(m,offer,id,qty))).order,'paid')
+ const report=()=>admin('members/report')
+ const send=(b,status=200)=>admin('members/send',{channel:'card',confirm:true,stamp:b.stamp},status)
+ return {ctx,db:ctx.db,pw,call,admin,joinCard,act,card,bag,step,paid,report,send}
+}
+
+test('21｜一步入会、无痕点单、同意分离、换机、撤销、退出和权限',async t=>{
+ const {call,card,joinCard,act,paid,admin,pw,report}=await bench(t)
+ assert.equal((await card()).joined,false)
+ await call('a','member/join',{},400)
+ const o=await paid(null,'',2,1,'walk')
+ assert.equal(o.loyalty,undefined)
+ assert.equal((await report()).buyers,0)
+ const c=await joinCard('a',0)
+ assert.equal(c.consent,false);assert.equal(c.birthday,'empty')
+ assert.equal((await joinCard()).member,c.member)
+ await act(c,'birthday',{month:18},400)
+ assert.equal((await act(c,'birthday',{month})).birthday,'ready')
+ await act(c,'birthday',{month},409)
+ await act(c,'consent',{allow:'yes'},400)
+ await act(c,'consent',{allow:true},409,'b')
+ await call('b','members/report',null,401)
+ await admin('staff',{role:'cashier',username:'cashier',name:'收银',password:pw})
+ await call('cashier','login',{username:'cashier',password:pw})
+ await call('cashier','members/report',null,403)
+ await call('cashier','members/send',{},403)
+ const a=await act(c,'consent',{allow:true})
+ assert.equal(a.consent,true)
+ const z=await act(c,'code')
+ await act(c,'revoke')
+ await call('b','member/transfer',{code:z.code},400)
+ const {code}=await act(c,'code')
+ const m=await call('b','member/transfer',{code})
+ assert.equal(m.member,c.member);assert.equal(m.consent,false)
+ assert.equal((await card()).joined,false)
+ await call('a','member/transfer',{code},400)
+ await act(m,'leave',{confirm:true},200,'b')
+ assert.equal((await card('b')).joined,false)
+ assert.equal((await report()).batch.members,0)
+})
+
+test('21｜两端争同一生日券、改价、撤单、付款重放、部分退和全退',async t=>{
+ const {call,card,joinCard,bag,step,report,db}=await bench(t)
+ const c=await joinCard(),a=bag(c,'birthday')
+ await call('x','orders',a,409)
+ await call('a','orders',{...a,total:0},409)
+ await call('a','orders',bag(c,'points'),409)
+ await call('a','orders',bag(c,'birthday',2),409)
+ await call('a','orders',{...a,offer:['points','birthday']},400)
+ const reqs=[a,{...a,key:secret()}]
+ const both=await Promise.all(reqs.map(payload=>call('a','orders',payload,0)))
+ assert.deepEqual(both.map(b=>b.http).sort(),[200,409])
+ const i=both.findIndex(b=>b.http===200)
+ const one=both[i].order
+ assert.equal(one.total,1300);assert.equal(one.loyalty.phase,'hold')
+ assert.equal((await call('a','orders',reqs[i])).repeat,true)
+ assert.equal((await card()).birthday,'hold')
+ assert.equal((await report()).income,0)
+ await step(one,'edit',{...bag(null,'',2),reason:'换菜'},409)
+ const revised=await step(one,'edit',{...bag(c,'birthday',3),reason:'换菜'})
+ assert.equal(revised.total,1700)
+ await step(revised,'cancel',{reason:'暂时不吃'})
+ assert.equal((await card()).birthday,'ready')
+ const fresh=(await call('a','orders',bag(c,'birthday'))).order
+ const paid=await step(fresh,'paid')
+ await step(fresh,'paid',{},409)
+ assert.equal(paid.loyalty.earned,13)
+ assert.equal((await card()).birthday,'paid')
+ assert.equal((await report()).income,1300)
+ const less=await step(paid,'refund',{cents:225,reason:'少上一份加料'})
+ assert.equal((await card()).balance,10);assert.equal((await report()).income,1075)
+ const ready=await step(await step(less,'accept'),'ready')
+ const ret=await step(ready,'refund',{cents:1075,reason:'全部退回'})
+ assert.equal(ret.loyalty.phase,'void')
+ const now=await card()
+ assert.equal(now.balance,0);assert.equal(now.birthday,'ready')
+ assert.equal((await report()).rate,null)
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM m_trade WHERE phase='void'").get().n,2)
+})
+
+test('21｜积分只算实付整元，退款冲回含已花积分，撤单归还，后厨不见权益',async t=>{
+ const {call,card,joinCard,bag,step,report,paid,admin}=await bench(t)
+ const c=await joinCard()
+ const one=await paid(c,'',3)
+ assert.equal((await card()).balance,22)
+ const payload=bag(c,'points')
+ const read=await call('a','bag-reading',payload)
+ assert.equal(read.total,1600);assert.match(read.speech,/优惠¥2，应付¥16/)
+ const two=(await call('a','orders',payload)).order
+ assert.equal((await card()).balance,2);assert.equal((await card()).held,20)
+ await call('a','orders',bag(c,'points'),409)
+ assert.ok((await admin('orders?active=1&kitchen=1')).list.every(o=>!o.loyalty&&!o.total))
+ const settled=await step(two,'paid')
+ assert.equal((await card()).balance,18)
+ assert.equal((await report()).back,0)
+ await step(one,'cancel',{reason:'先退第一笔'})
+ assert.equal((await card()).balance,-4)
+ assert.equal((await card()).offers.some(x=>x.id==='points'),false)
+ await step(settled,'cancel',{reason:'再退第二笔'})
+ assert.equal((await card()).balance,0)
+ assert.equal((await report()).income,0)
+})
+
+test('21｜只在面卡中接收，预览过期拒发、退订隐藏、七天防重复、恢复备份不复订',async t=>{
+ const {call,act,card,joinCard,admin,pw,report,send}=await bench(t)
+ const m=await joinCard(),other=await joinCard('b')
+ assert.equal((await report()).batch.eligible,0)
+ await act(m,'consent',{allow:true})
+ const snapshot=(await admin('archives',{action:'new'})).list[0]
+ const batch=(await report()).batch
+ assert.equal(batch.eligible,1)
+ await act(m,'consent',{allow:false})
+ await send(batch,409)
+ await act(m,'consent',{allow:true,proof:m.proof},409)
+ assert.equal((await card()).consent,false)
+ await act(other,'consent',{allow:true},200,'b')
+ await send(batch,409)
+ await act(m,'consent',{allow:true})
+ const actual=(await report()).batch
+ await admin('members/send',{channel:'outside',confirm:true,stamp:actual.stamp},400)
+ await admin('members/send',{channel:'card',sample:true,confirm:true,stamp:actual.stamp},400)
+ assert.equal((await send(actual)).sent,2)
+ await send(actual,409)
+ const msgs=(await card()).messages
+ assert.equal(msgs.length,1);assert.equal(msgs[0].rule,'birthday')
+ await act(m,'read',{id:msgs[0].id})
+ assert.ok((await card()).messages[0].seen)
+ assert.equal((await card('b')).messages[0].seen,null)
+ await act(m,'consent',{allow:false})
+ assert.equal((await card()).messages.length,0)
+ await admin('archives',{action:'restore',id:snapshot.id,confirm:pw})
+ assert.equal((await card()).consent,false)
+ assert.equal((await card()).messages.length,0)
+ assert.equal((await card('b')).consent,true)
+ await act(m,'consent',{allow:true})
+ assert.equal((await report()).batch.eligible,0)
+ assert.equal((await call('x','member')).joined,false)
+})
+
+test('21｜记住加料、按现价、售罄不乱替换、复售通知、七天回访和退订',async t=>{
+ const {call,act,card,joinCard,bag,step,db,report,send}=await bench(t)
+ const m=await joinCard('a',0),payload=bag(m)
+ payload.items[0].opts=['加煎蛋'];payload.items[0].price+=300;payload.total+=300
+ const o=await step((await call('a','orders',payload)).order,'paid')
+ const old=await card()
+ assert.deepEqual(old.again.lines[0].opts,['加煎蛋'])
+ assert.ok(old.tryNew.total<=old.again.total)
+ db.exec('UPDATE dishes SET price=2000,version=version+1 WHERE id=1')
+ const live=await card()
+ assert.equal(live.again.total,2300);assert.equal(live.again.changes.length,1)
+ await call('a','orders',{...payload,key:secret()},409)
+ db.exec('UPDATE dishes SET offsale=1 WHERE id=1')
+ assert.ok((await card()).again.blocked)
+ await act(m,'watch',{dish:1},409)
+ await act(m,'consent',{allow:true});await act(m,'watch',{dish:1})
+ db.exec('UPDATE dishes SET offsale=0 WHERE id=1')
+ const batch=(await report()).batch
+ assert.equal(batch.summary.find(r=>r.id==='back').count,1)
+ await send(batch)
+ assert.equal((await card()).messages[0].rule,'back')
+ db.exec("UPDATE dishes SET opts='[]' WHERE id=1")
+ assert.ok((await card()).again.blocked)
+ await act(m,'consent',{allow:false})
+ assert.equal((await card()).messages.length,0)
+ db.prepare("UPDATE orders SET paid=? WHERE id=?").run(Date.now()-8*DAY,o.id)
+ assert.equal((await report()).batch.eligible,0)
+})
+
+test('21｜同日拆单、北京零点、窗口边界、全退、非会员和模拟隔离',async t=>{
+ const t0=Date.parse('2026-02-02T00:00:00+08:00'),d=dayStart(t0),r=insights(practice(t0),t0)
+ assert.equal(t0,d);assert.equal(r.buyers,5);assert.equal(r.back,2);assert.equal(r.rate,40)
+ assert.equal(r.visits,8);assert.equal(r.paid,9);assert.equal(r.discount,700)
+ const sample=[-29*DAY-1,-1,0,1].map(n=>({card:'c',paid:d+n,total:100,refunded:0,stage:'done'}))
+ const p=insights(sample,t0)
+ assert.equal(p.paid,2);assert.equal(p.rate,100);assert.equal(p.visits,2)
+ const {admin,paid,joinCard,db,report}=await bench(t)
+ const m=await joinCard(),o=await paid(m)
+ await paid(m)
+ assert.equal((await report()).rate,0)
+ db.prepare('UPDATE orders SET paid=? WHERE id=?').run(dayStart(Date.now())-1,o.id)
+ assert.equal((await report()).rate,100)
+ const fixture=await admin('members/report?sample=1')
+ assert.equal(fixture.rate,40);assert.equal(fixture.batch,null)
+ assert.equal((await report()).buyers,1)
+ assert.equal(JSON.stringify(await report()).includes(m.member),false)
+})

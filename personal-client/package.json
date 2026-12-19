@@ -1,0 +1,12 @@
+{
+  "name": "jiangcheng-noodle-connector",
+  "private": true,
+  "description": "一碗江城本人电脑连接器：店主和员工的文字生成用 Claude Opus 5.5（官方 SDK）。顾客问答不走这里。",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  }
+}

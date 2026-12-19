@@ -1,0 +1,8 @@
+{
+ "manifest_version": 3,
+ "name": "面馆取评助手",
+ "description": "店主点击后，只提取本页可见的陶仙居美团评价正文和明确星级。",
+ "version": "1.0.0",
+ "permissions": ["activeTab","scripting","clipboardWrite"],
+ "action": {"default_popup":"popup.html","default_title":"读取陶仙居评价"}
+}
